@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>뉴질랜드 식당 지도 2026-27</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; margin: 0; background:#f5f6f8; color:#222; }
+  header { background:#0b6; color:#fff; padding:16px 20px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.92; }
+  .city { margin:18px; background:#fff; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,.08); overflow:hidden; }
+  .city h2 { margin:0; padding:12px 16px; font-size:16px; background:#eef7f1; border-bottom:1px solid #e0e6e2; }
+  .map { height:460px; width:100%; background:#e9eef0; }
+  .maperr { display:none; padding:10px 16px; font-size:13px; color:#a40; background:#fff6f6; }
+  .hotelbar { padding:9px 16px; font-size:13px; font-weight:700; color:#9a6b00; background:#fff8e8; border-top:1px solid #f0e2bf; }
+  table.plan { width:100%; border-collapse:collapse; font-size:13px; }
+  table.plan th, table.plan td { padding:6px 10px; border-bottom:1px solid #eee; text-align:left; vertical-align:top; }
+  table.plan th { background:#fafafa; font-size:12px; color:#666; position:sticky; }
+  table.plan td.num { font-weight:700; color:#e8412b; white-space:nowrap; }
+  table.plan tr:hover { background:#fafcff; }
+  /* 식당 핀 */
+  .numpin .pin { width:24px; height:24px; line-height:24px; border-radius:50%; background:#e8412b; color:#fff; text-align:center; font-weight:700; font-size:12px; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); }
+  /* 숙소 핀 (강조) */
+  .hotelpin .hpin { width:38px; height:38px; line-height:36px; border-radius:50%; background:#f5a623; text-align:center; font-size:20px; border:3px solid #fff; box-shadow:0 0 0 3px #f5a623, 0 2px 6px rgba(0,0,0,.5); animation:pulse 1.8s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(245,166,35,.7),0 2px 6px rgba(0,0,0,.5);} 70%{box-shadow:0 0 0 14px rgba(245,166,35,0),0 2px 6px rgba(0,0,0,.5);} 100%{box-shadow:0 0 0 0 rgba(245,166,35,0),0 2px 6px rgba(0,0,0,.5);} }
+  a { color:#0a7; }
+  footer { padding:14px 20px; font-size:12px; color:#888; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ 뉴질랜드 식당 + 숙소 지도 (2026-27)</h1>
+  <p>🔴 식당 핀(번호=아래 표) · ⭐ 금색 별 = 내 숙소(클릭 시 식사 추천) · 지도 아래 도시별 표 · 좌표 근사치</p>
+</header>
+
+<div class="city"><h2>🅠 퀸즈타운 (12/25–28)</h2>
+  <div id="map-q" class="map"></div><div id="err-q" class="maperr"></div>
+  <div class="hotelbar">🏨 Sofitel Queenstown Hotel & Spa (12/25–28)</div>
+  <table id="tbl-q" class="plan"></table>
+</div>
+<div class="city"><h2>🆃 레이크 테카포 (12/28–30)</h2>
+  <div id="map-t" class="map"></div><div id="err-t" class="maperr"></div>
+  <div class="hotelbar">🏨 Peppers Bluewater Resort (12/28–30)</div>
+  <table id="tbl-t" class="plan"></table>
+</div>
+<div class="city"><h2>🅼 마운트쿡/아오라키 (12/29 · 당일)</h2>
+  <div id="map-m" class="map"></div><div id="err-m" class="maperr"></div>
+  <div class="hotelbar">숙박 없음 — 테카포 베이스 당일치기</div>
+  <table id="tbl-m" class="plan"></table>
+</div>
+<div class="city"><h2>🅒 크라이스트처치 (12/30–1/1)</h2>
+  <div id="map-c" class="map"></div><div id="err-c" class="maperr"></div>
+  <div class="hotelbar">🏨 Novotel Christchurch Cathedral Square (12/30–1/1)</div>
+  <table id="tbl-c" class="plan"></table>
+</div>
+<div class="city"><h2>🅰 오클랜드 공항 (1/1)</h2>
+  <div id="map-a" class="map"></div><div id="err-a" class="maperr"></div>
+  <div class="hotelbar">🏨 Pullman Auckland Airport (1/1–2)</div>
+  <table id="tbl-a" class="plan"></table>
+</div>
+
+<footer>좌표는 근사치입니다. 정확한 위치·영업시간은 각 핀/표의 구글지도 링크에서 확인하세요. 지도가 안 보이면 인터넷 연결을 확인하세요.</footer>
+
+<script>
+const cities = {
+  q: { id:"q", city:"Queenstown",
+    hotel:{ name:"Sofitel Queenstown Hotel & Spa", dates:"12/25–28", ll:[-45.0334,168.6622],
+      plan:["12/25 저녁 · Q16 Le Salon Rouge","12/26 점심 Q1 Fergburger · 저녁 Q3 Rātā","12/27 점심 Q11 Yonder · 저녁 Q5 Botswana"] },
+    pts:[
+    ["1","Fergburger","🍔","명물 버거","NZ$20–35","줄 길어도 빠름",-45.0317,168.6606],
+    ["2","Fergbaker","☕","베이커리·파이","NZ$8–20","아침/간식",-45.0316,168.6608],
+    ["3","Rātā","💎","모던 파인다이닝","단품 80–120 / 테이스팅 175","★1순위·예약필수",-45.0322,168.6618],
+    ["4","The Bunker","💎","고기·해산물 바","NZ$100–175","아늑·예약권장",-45.0319,168.6612],
+    ["5","Botswana Butchery","💎","스테이크·호숫가","NZ$80–140","예약필수",-45.0331,168.6636],
+    ["6","Public Kitchen & Bar","🍽️","호숫가 쉐어플레이트","NZ$40–80","그룹·해산물",-45.0306,168.6596],
+    ["7","Flame Bar & Grill","🍽️","스테이크·립","NZ$35–60","인기·예약권장",-45.0320,168.6604],
+    ["8","Madam Woo","🍽️","말레이 하커","NZ$25–45","캐주얼",-45.0309,168.6609],
+    ["9","Fishbone","🍽️","해산물 전문","NZ$40–70","예약권장",-45.0312,168.6604],
+    ["10","The Cow","🍽️","피자·파스타","NZ$25–40","아늑",-45.0320,168.6611],
+    ["11","Yonder","☕","올데이 브런치","NZ$20–35","아침/점심",-45.0327,168.6620],
+    ["12","Vudu Cafe & Larder","☕","호숫가 브런치","NZ$20–35","아침/점심",-45.0314,168.6607],
+    ["13","Erik's Fish & Chips","🍔","피시앤칩스 캐러밴","NZ$15–30","테이크아웃",-45.0326,168.6624],
+    ["14","Taco Medic","🍔","타코","NZ$15–25","캐주얼",-45.0321,168.6614],
+    ["15","Patagonia Chocolates","🍦","젤라또·초콜릿","NZ$8–18","디저트",-45.0306,168.6611],
+    ["16","Sofitel Le Salon Rouge","🏨","호텔 바·라운지","플랫 라운지","12/25 저녁",-45.0330,168.6628],
+    ["17","Walter Peak BBQ (승선)","🎡","TSS 증기선+BBQ+쇼","NZ$169–189+","액티비티·예약필수",-45.0305,168.6593]
+  ]},
+  t: { id:"t", city:"Lake Tekapo",
+    hotel:{ name:"Peppers Bluewater Resort", dates:"12/28–30", ll:[-44.0032,170.4766],
+      plan:["12/28 저녁 · T1 Rakinui","12/29 점심 M1 Old Mountaineers · 저녁 T2 Kohan(예약)","밤 별빛 투어"] },
+    pts:[
+    ["1","Rakinui (Peppers)","🏨","호텔 레스토랑","메인 42–49","12/28 저녁",-44.0035,170.4772],
+    ["2","Kohan","🍣","호수뷰 일식","NZ$40–60","★예약필수·금방참",-44.0047,170.4783],
+    ["3","Doughboy Pizza","🍕","화덕피자","NZ$22–32","캐주얼",-44.0043,170.4793],
+    ["4","Mackenzie's Bar & Grill","🍔","펍 그릴","NZ$25–40","무난",-44.0049,170.4788],
+    ["5","Dark Sky Diner","🍽️","호수변 캐주얼","NZ$25–45","저녁 대안",-44.0030,170.4808],
+    ["6","Astro Café","☕","Mt John 정상 360°뷰","NZ$12–25","★주간만·뷰맛집",-43.9866,170.4650],
+    ["7","Greedy Cow","☕","브런치","NZ$15–30","아침",-44.0044,170.4791]
+  ]},
+  m: { id:"m", city:"Aoraki Mount Cook", hotel:null, pts:[
+    ["1","Old Mountaineers Café","🍔","버거·피자","NZ$25–40","12/29 점심",-43.7356,170.0959],
+    ["2","Sir Edmund Hillary Café","☕","허미티지 카페","NZ$15–30","캐주얼",-43.7370,170.0945],
+    ["3","Chamois Bar & Grill","🍔","허미티지 그릴","NZ$30–50","점심·저녁",-43.7371,170.0946],
+    ["4","Panorama Room","💎","허미티지 파인","NZ$90+","디너용",-43.7370,170.0944]
+  ]},
+  c: { id:"c", city:"Christchurch",
+    hotel:{ name:"Novotel Christchurch Cathedral Square", dates:"12/30–1/1", ll:[-43.5312,172.6364],
+      plan:["12/30 저녁 · C1 INATI","12/31 점심 C2 Riverside · 저녁 C4 5th Street → C6 OGB","12/30 점심(경로) Fairlie Bakehouse"] },
+    pts:[
+    ["1","INATI","💎","쉐어코스 파인","6 plates 139 / 8 plates 175","★예약필수",-43.5326,172.6361],
+    ["2","Riverside Market","🍴","실내 푸드마켓","NZ$20–35","점심 편함",-43.5338,172.6347],
+    ["3","Little High Eatery","🍴","푸드홀","NZ$20–35","캐주얼 다양",-43.5360,172.6361],
+    ["4","5th Street","🍽️","모던 쉐어플레이트","Trust the 5 NZ$75","NYE·택시",-43.5431,172.6331],
+    ["5","Manu","🍽️","퍼시픽 퓨전","NZ$60–100","예약권장",-43.5364,172.6351],
+    ["6","OGB","🍺","헤리티지 바·다이닝","NZ$40–80","노보텔 옆·NYE",-43.5306,172.6369],
+    ["7","King of Snake","🍽️","아시안 퓨전","NZ$45–85","예약권장",-43.5256,172.6322],
+    ["8","Twenty Seven Steps","💎","비스트로","NZ$45–70","예약권장",-43.5296,172.6376],
+    ["9","C1 Espresso","☕","명물 카페","NZ$15–30","브런치",-43.5341,172.6376],
+    ["10","Curators House","☕","보타닉가든 정원뷰","NZ$30–55","가든 겸",-43.5301,172.6253],
+    ["11","Pedro's House of Lamb","🥡","양고기 테이크아웃","하프램 ~55","미리 주문",-43.5400,172.6170],
+    ["12","Dux Central","🍽️","브루펍","NZ$25–45","캐주얼",-43.5345,172.6386],
+    ["13","Smash Palace","🍺","가든 바·버거","NZ$20–35","NYE 분위기",-43.5291,172.6360]
+  ]},
+  a: { id:"a", city:"Auckland Airport",
+    hotel:{ name:"Pullman Auckland Airport", dates:"1/1–2", ll:[-37.0086,174.7921],
+      plan:["1/1 저녁 · A1 Te Kaahu","1/2 호텔 조식 후 출국(KE412 11:45)"] },
+    pts:[
+    ["1","Te Kaahu","🏨","공항 호텔 다이닝","메인 43–55","1/1 저녁",-37.0083,174.7917]
+  ]}
+};
+
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const gmaps = (name, city) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name.replace(/\s*\(.*?\)/,"") + " " + city + " New Zealand");
+
+// 1) 표 그리기 (지도 라이브러리와 무관하게 항상 실행)
+for (const key in cities){
+  const c = cities[key];
+  let rows = '<tr><th>#</th><th>식당</th><th>티어</th><th>특징</th><th>가격</th><th>메모</th><th>지도</th></tr>';
+  c.pts.forEach(p => {
+    const [num,name,tier,desc,price,memo] = p;
+    rows += '<tr><td class="num">'+key.toUpperCase()+num+'</td><td>'+esc(name)+'</td><td>'+tier+'</td><td>'+esc(desc)+'</td><td>'+esc(price)+'</td><td>'+esc(memo)+'</td>'+
+      '<td><a href="'+gmaps(name,c.city)+'" target="_blank" rel="noopener">📍</a></td></tr>';
+  });
+  document.getElementById("tbl-"+key).innerHTML = rows;
+}
+
+// 2) 지도 그리기 (실패해도 표는 유지)
+function drawMaps(){
+  if (typeof L === "undefined"){
+    document.querySelectorAll(".map").forEach(el => el.style.display="none");
+    document.querySelectorAll(".maperr").forEach(el => { el.style.display="block"; el.textContent="⚠️ 지도 라이브러리를 불러오지 못했습니다(인터넷/차단 확인). 아래 표와 📍구글지도 링크는 그대로 사용하세요."; });
+    return;
+  }
+  for (const key in cities){
+    const c = cities[key];
+    try {
+      const map = L.map(c.id==='x'?'':("map-"+key), { scrollWheelZoom:false });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:'&copy; OpenStreetMap' }).addTo(map);
+      const latlngs = [];
+      c.pts.forEach(p => {
+        const [num,name,tier,desc,price,memo,lat,lng] = p;
+        latlngs.push([lat,lng]);
+        const html = '<b>'+key.toUpperCase()+num+'. '+esc(name)+'</b><br>'+tier+' '+esc(desc)+'<br>💰 '+esc(price)+'<br>📝 '+esc(memo)+
+          '<br><a href="'+gmaps(name,c.city)+'" target="_blank" rel="noopener">📍 구글지도</a>';
+        L.marker([lat,lng], { icon: L.divIcon({className:"numpin",html:'<div class="pin">'+num+'</div>',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-12]}) }).addTo(map).bindPopup(html);
+      });
+      if (c.hotel){
+        latlngs.push(c.hotel.ll);
+        const planHtml = c.hotel.plan.map(x => '• '+esc(x)).join('<br>');
+        const html = '<b>🏨 '+esc(c.hotel.name)+'</b><br>숙박 '+esc(c.hotel.dates)+'<hr style="margin:4px 0"><b>숙박 중 식사 추천</b><br>'+planHtml+
+          '<br><a href="'+gmaps(c.hotel.name,c.city)+'" target="_blank" rel="noopener">📍 구글지도</a>';
+        L.marker(c.hotel.ll, { icon: L.divIcon({className:"hotelpin",html:'<div class="hpin">🏨</div>',iconSize:[38,38],iconAnchor:[19,19],popupAnchor:[0,-18]}), zIndexOffset:1000 }).addTo(map).bindPopup(html);
+      }
+      if (latlngs.length === 1) map.setView(latlngs[0], 15);
+      else map.fitBounds(L.latLngBounds(latlngs).pad(0.25));
+      setTimeout(() => map.invalidateSize(), 100);
+    } catch(e){
+      const err = document.getElementById("err-"+key);
+      if (err){ err.style.display="block"; err.textContent="⚠️ 이 지도를 그리지 못했습니다: "+e.message; }
+    }
+  }
+}
+window.addEventListener("load", drawMaps);
+</script>
+</body>
+</html>
